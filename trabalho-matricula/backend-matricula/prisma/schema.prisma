@@ -1,0 +1,81 @@
+// Modelo de dados do Sistema de Matrícula Escolar
+//   Turma      1:N  Aluno
+//   Aluno      1:1  Responsavel
+//   Aluno      N:N  Disciplina   (pela tabela de junção Matricula, que guarda a nota)
+//   Usuario    (autenticação da API)
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Usuario {
+  id    Int    @id @default(autoincrement())
+  nome  String
+  email String @unique
+  senha String
+
+  @@map("usuarios")
+}
+
+// Turma 1:N Aluno
+model Turma {
+  id     Int     @id @default(autoincrement())
+  nome   String  @unique
+  ano    Int
+  alunos Aluno[]
+
+  @@map("turmas")
+}
+
+model Aluno {
+  id          Int          @id @default(autoincrement())
+  nome        String
+  email       String       @unique
+  turmaId     Int
+  turma       Turma        @relation(fields: [turmaId], references: [id])
+  responsavel Responsavel? // 1:1
+  matriculas  Matricula[]
+
+  @@map("alunos")
+}
+
+// Aluno 1:1 Responsavel (alunoId é único: cada aluno tem no máximo um responsável)
+model Responsavel {
+  id         Int    @id @default(autoincrement())
+  nome       String
+  telefone   String
+  parentesco String
+  alunoId    Int    @unique
+  aluno      Aluno  @relation(fields: [alunoId], references: [id], onDelete: Cascade)
+
+  @@map("responsaveis")
+}
+
+model Disciplina {
+  id           Int         @id @default(autoincrement())
+  nome         String      @unique
+  cargaHoraria Int
+  vagas        Int         @default(30)
+  matriculas   Matricula[]
+
+  @@map("disciplinas")
+}
+
+// Aluno N:N Disciplina (tabela de junção explícita, com nota)
+model Matricula {
+  id           Int        @id @default(autoincrement())
+  nota         Float?
+  data         DateTime   @default(now())
+  alunoId      Int
+  disciplinaId Int
+  aluno        Aluno      @relation(fields: [alunoId], references: [id])
+  disciplina   Disciplina @relation(fields: [disciplinaId], references: [id])
+
+  @@unique([alunoId, disciplinaId])
+  @@map("matriculas")
+}
